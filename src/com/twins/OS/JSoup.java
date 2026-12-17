@@ -62,7 +62,7 @@ public class JSoup {
 	 */
 	public static boolean dealList(ArrayList<String> fileName, ArrayList<String> error) {
 		//转换为数组进行处理
-		if(!fileName.isEmpty()) {
+		if (!fileName.isEmpty() && fileName.size() % 2 == 0 && error.size() == fileName.size() / 2) {
 			ArrayList<Result> resultList = new ArrayList<Result>();
 			int length = fileName.size();
 			for(int i = 0; i < length; i+=2) {
