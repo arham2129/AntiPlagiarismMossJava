@@ -61,27 +61,35 @@ public class JSoup {
 	 * @return
 	 */
 	public static boolean dealList(ArrayList<String> fileName, ArrayList<String> error) {
-		//转换为数组进行处理
-		if(!fileName.isEmpty()) {
-			ArrayList<Result> resultList = new ArrayList<Result>();
-			int length = fileName.size();
-			for(int i = 0; i < length; i+=2) {
-				Result rs = new Result();
-				rs.setFileA(dealFileName(fileName.get(i)));
-				rs.setFileB(dealFileName(fileName.get(i+1)));
-				rs.setSameLines(Integer.parseInt(error.get(i/2)));
-				rs.setScore(Float.parseFloat(dealLastString(fileName.get(i))));
-				resultList.add(rs);
-				rs = null;
-			}
-			
-			ResultDao rd = new ResultDao();
-			rd.addResultWithBatch(resultList);
-			rd = null;
-			resultList = null;
-			return true;
+		if (fileName.isEmpty() || fileName.size() % 2 != 0 || error.size() != fileName.size() / 2) {
+			return false;
 		}
-		return false;
+		java.util.regex.Pattern entry = java.util.regex.Pattern.compile(
+			"^(.+?)\\s*\\(([0-9]+(?:\\.[0-9]+)?)%\\)$");
+		ArrayList<Result> results = new ArrayList<Result>();
+		for (int i = 0; i < fileName.size(); i += 2) {
+			java.util.regex.Matcher first = entry.matcher(fileName.get(i).trim());
+			java.util.regex.Matcher second = entry.matcher(fileName.get(i + 1).trim());
+			if (!first.matches() || !second.matches()) return false;
+			float score = Float.parseFloat(first.group(2));
+			if (score > 100 || Float.parseFloat(second.group(2)) > 100) return false;
+
+			Result result = new Result();
+			String a = first.group(1);
+			String b = second.group(1);
+			result.setFileA(a.substring(a.indexOf('/') + 1).trim());
+			result.setFileB(b.substring(b.indexOf('/') + 1).trim());
+			try {
+				int lines = Integer.parseInt(error.get(i / 2).trim());
+				if (lines < 0) return false;
+				result.setSameLines(lines);
+			} catch (NumberFormatException invalidCount) {
+				return false;
+			}
+			result.setScore(score);
+			results.add(result);
+		}
+		return new ResultDao().addResultWithBatch(results);
 	}
 	
 	/**
